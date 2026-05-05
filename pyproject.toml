@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "attn-engine"
+version = "0.1.0"
+description = "Universal Attention Engine: declarative sparse attention for LLM inference"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+dependencies = [
+    "torch>=2.3",
+]
+
+[project.optional-dependencies]
+hf = ["transformers>=4.40"]
+triton = ["triton>=3.0"]
+all = ["transformers>=4.40", "triton>=3.0"]
+dev = ["pytest>=8.0", "transformers>=4.40"]
+
+[tool.setuptools.packages.find]
+include = ["attn_engine*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
