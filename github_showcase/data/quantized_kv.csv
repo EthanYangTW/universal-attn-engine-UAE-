@@ -1,0 +1,6 @@
+method,cos_sim,rel_err,memory_saved,notes
+fp16_baseline,1.000,0.000,0.000,baseline
+int8_per_token,1.000,0.012,0.490,reported single decode query
+int4_group32,0.992,0.137,0.720,reported single decode query
+int4_group64,0.988,0.154,0.730,reported single decode query
+

@@ -18,7 +18,8 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from attn_engine.spec import (
     AttentionSpec, Dense, SinkLocal, CachePolicy, Eviction, PerHead, HeadPolicy,
 )
-from attn_engine.cache import KVCache
+from attn_engine.cache import KVCache, make_cache
+from attn_engine.quantize import QuantizedKVCache, quantize, dequantize
 from attn_engine.profile import profile_model, ModelProfile
 from attn_engine.apply import apply_spec, forward_with_spec
 
@@ -55,6 +56,7 @@ class SparseModel:
         window: int = 512,
         budget: Optional[int] = None,
         eviction: Eviction = Eviction.HEAVY_HITTER,
+        kv_bits: Optional[int] = None,
         device: str = "auto",
         dtype: Optional[torch.dtype] = None,
         auto_profile: bool = False,
@@ -94,6 +96,7 @@ class SparseModel:
                 budget=budget,
                 eviction=eviction,
                 sink_protected=sink,
+                quantize=kv_bits,
             ),
         )
 
@@ -158,14 +161,16 @@ class SparseModel:
         head_dim = self._config.hidden_size // self._config.num_attention_heads
         num_layers = self._config.num_hidden_layers
 
+        kv_bits = self.spec.cache.quantize
+
         caches = [
-            KVCache(
+            make_cache(
                 policy=self.spec.cache,
                 num_heads=num_kv_heads,
                 head_dim=head_dim,
                 batch_size=1,
                 device=str(self.device),
-                dtype=torch.float32,
+                dtype=torch.float16,
             )
             for _ in range(num_layers)
         ]
@@ -179,6 +184,15 @@ class SparseModel:
         for layer_idx in range(num_layers):
             layer_cache = past_kv.layers[layer_idx]
             caches[layer_idx].append(layer_cache.keys, layer_cache.values)
+
+        # Quantize prefill KV in-place if requested
+        if kv_bits is not None:
+            for layer_idx in range(num_layers):
+                layer = past_kv.layers[layer_idx]
+                k_q = dequantize(quantize(layer.keys, bits=kv_bits, group_size=32)).to(layer.keys.dtype)
+                v_q = dequantize(quantize(layer.values, bits=kv_bits, group_size=32)).to(layer.values.dtype)
+                layer.keys.copy_(k_q)
+                layer.values.copy_(v_q)
 
         logits = outputs.logits[:, -1, :]
         next_token = self._sample(logits, temperature, top_p, do_sample)

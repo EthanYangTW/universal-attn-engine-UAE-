@@ -1,0 +1,6 @@
+pattern,backend,sparsity,latency_ms,vs_dense,seq_len,hardware
+dense,eager,0.000,8.49,1.00,8192,H100
+sink64_win512,triton,0.850,0.54,15.72,8192,H100
+sink64_win1024,triton,0.739,0.88,9.65,8192,H100
+window1024,triton,0.753,0.84,10.11,8192,H100
+

@@ -1,0 +1,8 @@
+mode,sparsity,cos_sim,rel_err,time_ms,seq_len,dtype,hardware
+union_all_heads,0.055,0.984,0.078,67,8192,bfloat16,H100
+grouped_2,0.199,0.930,0.177,692,8192,bfloat16,H100
+grouped_4,0.427,0.840,0.328,1645,8192,bfloat16,H100
+grouped_8,0.621,0.738,0.512,2264,8192,bfloat16,H100
+per_head_32,0.832,0.498,1.031,659,8192,bfloat16,H100
+static_sink64_win128,0.939,0.279,2.156,,8192,bfloat16,H100
+

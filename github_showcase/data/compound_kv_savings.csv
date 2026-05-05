@@ -1,0 +1,9 @@
+config,cos_sim,memory_mb,vs_fp16_saved,seq_len
+fp16_no_eviction,1.000,128.0,0.000,8192
+fp16_budget2048,0.508,32.0,0.750,8192
+int8_no_eviction,1.000,65.5,0.490,8192
+int8_budget2048,0.508,16.7,0.870,8192
+int4_no_eviction,0.992,36.7,0.710,8192
+int4_budget2048,0.500,9.7,0.920,8192
+int4_budget1024,0.367,5.2,0.960,8192
+

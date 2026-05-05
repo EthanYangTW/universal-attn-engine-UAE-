@@ -298,6 +298,68 @@ class QuantizedKVCache:
             return 0.0
         return 1.0 - (self.memory_bytes() / fp16_bytes)
 
+    def gather_dequant(
+        self, indices: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Gather selected KV positions and dequantize only those.
+
+        More efficient than dequant-all → gather when selection is sparse.
+        indices: (n_selected,) int64 positions into the full [quantized + residual] sequence.
+
+        Returns:
+            (k_selected, v_selected) each (batch, heads, n_selected, head_dim) in self.dtype
+        """
+        total_q_len = 0
+        if self._keys is not None:
+            s = self._keys.shape
+            total_q_len = s[2] if len(s) == 4 else s[1]
+        r_len = self._residual_keys.shape[2] if self._residual_keys is not None else 0
+
+        n_sel = indices.shape[0]
+        device = indices.device
+
+        # Split indices into quantized region vs residual region
+        q_mask = indices < total_q_len
+        r_mask = ~q_mask
+
+        # Gather from quantized region
+        k_parts = []
+        v_parts = []
+
+        if q_mask.any() and self._keys is not None:
+            q_indices = indices[q_mask]
+            # Dequant the full quantized store, then gather
+            # (for large caches, could optimize further with per-index dequant)
+            k_full = dequantize(self._keys).to(self.dtype)
+            v_full = dequantize(self._values).to(self.dtype)
+            n_q = q_indices.shape[0]
+            idx = q_indices.view(1, 1, -1, 1).expand(
+                k_full.shape[0], k_full.shape[1], n_q, k_full.shape[3]
+            )
+            k_parts.append(k_full.gather(2, idx))
+            v_parts.append(v_full.gather(2, idx))
+
+        if r_mask.any() and self._residual_keys is not None:
+            r_indices = indices[r_mask] - total_q_len
+            n_r = r_indices.shape[0]
+            idx = r_indices.view(1, 1, -1, 1).expand(
+                self._residual_keys.shape[0], self._residual_keys.shape[1],
+                n_r, self._residual_keys.shape[3]
+            )
+            k_parts.append(self._residual_keys.gather(2, idx).to(self.dtype))
+            v_parts.append(self._residual_values.gather(2, idx).to(self.dtype))
+
+        if not k_parts:
+            B = self.batch_size
+            H = self.num_heads
+            D = self.head_dim
+            return (torch.zeros(B, H, 0, D, device=device, dtype=self.dtype),
+                    torch.zeros(B, H, 0, D, device=device, dtype=self.dtype))
+
+        k_sel = torch.cat(k_parts, dim=2)
+        v_sel = torch.cat(v_parts, dim=2)
+        return k_sel, v_sel
+
     def reset(self) -> None:
         self._keys = None
         self._values = None

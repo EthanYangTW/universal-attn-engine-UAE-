@@ -6,6 +6,48 @@ status: planning
 
 # Universal Attention Engine
 
+Declarative sparse attention for production LLM inference: define the pattern once, compile it into executable attention paths, and carry the same spec through prefill, decode, KV cache policy, quantization, and serving integration.
+
+## Results Snapshot
+
+Reported H100 benchmark highlights:
+
+| Area | Result |
+|---|---:|
+| Backend speedup, sink32+win128 | **31.1x** at 8K |
+| Decode speedup, sparse gather+SDPA | **14.14x** at 128K KV |
+| Decode memory traffic reduction | **98.3%** at 128K KV |
+| Prefill speedup, sink64+win512 | **3.98x** at 32K |
+| Dynamic routing quality | **0.984** cosine similarity at 8K with top8 routing |
+
+Full evidence pack: [`github_showcase/`](github_showcase/README.md)
+
+## Architecture
+
+![Universal Attention Engine architecture](figures/fig07_architecture.png)
+
+## Benchmark Graphs
+
+### Backend Speedup
+
+![Triton backend speedup vs eager SDPA](figures/fig02_backend_comparison.png)
+
+### Decode Latency And Memory Savings
+
+![Sparse decode latency and memory savings](figures/fig03_decode_latency.png)
+
+### Dynamic Routing
+
+![Dynamic routing quality frontier](figures/fig08_dynamic_routing.png)
+
+### Quality Versus Sparsity
+
+![Quality versus sparsity](figures/fig05_quality_vs_sparsity.png)
+
+### Prefill Speedup
+
+![Block-sparse prefill speedup](figures/fig01_prefill_speedup.png)
+
 ## The Gap
 
 No system currently does:

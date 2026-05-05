@@ -1,0 +1,29 @@
+{
+  "hardware": "NVIDIA H100 80GB HBM3",
+  "date": "2026-05-05",
+  "primary_sources": [
+    "RESULTS.md",
+    "make_figures.py",
+    "bench_decode.py",
+    "bench_backends.py",
+    "bench_dynamic.py",
+    "bench_quantize.py",
+    "test_gpu.py",
+    "attn_engine/vllm_backend.py",
+    "bench_e2e.py"
+  ],
+  "headline_metrics": {
+    "prefill_speedup_32k": 3.98,
+    "backend_speedup_sink32_win128_8k": 31.1,
+    "decode_speedup_128k": 14.14,
+    "decode_memory_saved_128k": 0.983,
+    "dynamic_top8_cos_sim_8k": 0.984,
+    "int8_kv_memory_saved": 0.49,
+    "int4_kv_memory_saved": 0.72
+  },
+  "caveats": [
+    "vLLM backend is a prototype.",
+    "bench_e2e.py has projected KV memory math and activation quantization checks but does not yet swap quantized KV into generation.",
+    "Dynamic routing runtime currently has Python-loop overhead."
+  ]
+}

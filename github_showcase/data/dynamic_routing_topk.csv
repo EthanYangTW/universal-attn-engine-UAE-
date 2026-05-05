@@ -1,0 +1,9 @@
+method,top_k,sparsity,cos_sim,rel_err,seq_len,dtype,hardware
+static_sink64_win128,0,0.939,0.279,2.156,8192,bfloat16,H100
+dynamic_top1_fallback,1,0.615,0.695,0.543,8192,bfloat16,H100
+dynamic_top2_fallback,2,0.421,0.820,0.340,8192,bfloat16,H100
+dynamic_top4_fallback,4,0.208,0.926,0.185,8192,bfloat16,H100
+dynamic_top8_fallback,8,0.055,0.984,0.078,8192,bfloat16,H100
+dynamic_top12_fallback,12,0.015,0.996,0.037,8192,bfloat16,H100
+dynamic_top16_fallback,16,0.003,1.000,0.018,8192,bfloat16,H100
+

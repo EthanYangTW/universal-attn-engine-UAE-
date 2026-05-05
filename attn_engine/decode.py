@@ -11,6 +11,7 @@ import torch.nn.functional as F
 
 from attn_engine.spec import AttentionSpec, Pattern, SinkLocal, SlidingWindow, DynamicRouting, Dense, Compose
 from attn_engine.cache import KVCache
+from attn_engine.quantize import QuantizedKVCache
 
 
 def decode_attention(
@@ -58,10 +59,13 @@ def decode_attention(
     if n_selected == 0:
         return torch.zeros_like(query), torch.zeros(B, H, 1, kv_len, device=query.device)
 
-    # Gather selected keys/values
-    idx = selected_indices.view(1, 1, -1, 1).expand(B, H, n_selected, D)
-    k_sel = keys.gather(2, idx)    # (B, H, n_selected, D)
-    v_sel = values.gather(2, idx)  # (B, H, n_selected, D)
+    # Gather selected keys/values (optimized for quantized cache)
+    if isinstance(cache, QuantizedKVCache):
+        k_sel, v_sel = cache.gather_dequant(selected_indices)
+    else:
+        idx = selected_indices.view(1, 1, -1, 1).expand(B, H, n_selected, D)
+        k_sel = keys.gather(2, idx)    # (B, H, n_selected, D)
+        v_sel = values.gather(2, idx)  # (B, H, n_selected, D)
 
     # Attention over selected subset
     scale = 1.0 / math.sqrt(D)

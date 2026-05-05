@@ -1,0 +1,8 @@
+pattern,sparsity,top5_overlap,prediction_match,model,task
+dense,0.000,1.00,true,Qwen2.5-0.5B,retrieval
+sink32_win64,0.479,1.00,true,Qwen2.5-0.5B,retrieval
+sink64_win128,0.562,1.00,true,Qwen2.5-0.5B,retrieval
+sink64_win256,0.665,0.80,true,Qwen2.5-0.5B,retrieval
+sink32_win32,0.750,0.60,false,Qwen2.5-0.5B,retrieval
+sink16_win16,0.875,0.40,false,Qwen2.5-0.5B,retrieval
+
